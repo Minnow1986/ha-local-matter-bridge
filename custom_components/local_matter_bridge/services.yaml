@@ -1,0 +1,3 @@
+discover:
+  name: Discover Entities
+  description: Discover Home Assistant entities and map them to Matter device types.
