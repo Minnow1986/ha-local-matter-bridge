@@ -5,7 +5,7 @@
 __pycache__/
 *.pyc
 
-# VS Code
+# VSCode
 .vscode/
 
 # Home Assistant
@@ -13,3 +13,4 @@ __pycache__/
 
 # Logs
 *.log
+
