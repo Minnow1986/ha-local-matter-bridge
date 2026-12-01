@@ -1,6 +1,7 @@
 """Local Matter Bridge."""
 
 import logging
+from collections import Counter
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -15,7 +16,7 @@ async def async_setup(
     hass: HomeAssistant,
     config: dict,
 ) -> bool:
-    """Set up integration."""
+    """Set up Local Matter Bridge."""
 
     hass.data.setdefault(DOMAIN, {})
 
@@ -26,20 +27,33 @@ async def async_setup(
 
         entities = discover_entities(hass)
 
+        counts = Counter(
+            entity["matter_type"]
+            for entity in entities
+        )
+
         _LOGGER.warning(
             "==== Local Matter Bridge Discovery ===="
         )
 
-        for entity in entities:
-            _LOGGER.warning(
-                "%s -> %s",
-                entity["entity_id"],
-                entity["matter_type"],
-            )
-
         _LOGGER.warning(
             "Discovered %s supported entities",
             len(entities),
+        )
+
+        _LOGGER.warning(
+            "Matter Type Summary:"
+        )
+
+        for matter_type in sorted(counts):
+            _LOGGER.warning(
+                "  %s: %s",
+                matter_type,
+                counts[matter_type],
+            )
+
+        _LOGGER.warning(
+            "======================================="
         )
 
     hass.services.async_register(
@@ -55,6 +69,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> bool:
+    """Set up a config entry."""
 
     hass.data[DOMAIN][entry.entry_id] = dict(
         entry.data
@@ -64,12 +79,4 @@ async def async_setup_entry(
 
 
 async def async_unload_entry(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-) -> bool:
-
-    hass.data[DOMAIN].pop(
-        entry.entry_id
-    )
-
-    return True
+    hass: 
