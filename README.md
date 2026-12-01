@@ -1,23 +1,122 @@
-# HA Local Matter Bridge
+# Home Assistant Local Matter Bridge
 
-A Home Assistant custom integration that exposes Home Assistant entities as Matter bridge devices.
+A Home Assistant custom integration for exposing Home Assistant entities as Matter bridge devices through a native Home Assistant experience.
 
-## Goals
+> Early development and research project.
 
-- Local only
-- No cloud dependency
-- No subscriptions
-- Alexa support
-- Apple Home support
-- Google Home support
-- SmartThings support
+---
 
-## Current Status
+## Overview
 
-Research and proof-of-concept stage.
+The goal of Local Matter Bridge is to provide a Home Assistant-native experience for publishing Home Assistant entities as Matter bridge endpoints.
 
-## MVP
+Similar to HomeKit Bridge, users will be able to select entities and expose them as Matter devices for use with:
 
-- Expose a Home Assistant switch
-- Publish as Matter endpoint
-- Discoverable by Matter controllers
+- Amazon Alexa
+- Apple Home
+- Google Home
+- SmartThings
+- Other Matter-compatible ecosystems
+
+---
+
+## Features
+
+### Planned
+
+- Native Home Assistant Integration
+- Config Flow
+- Entity Selection UI
+- Persistent Storage
+- Dynamic Matter Endpoint Mapping
+- Local-Only Operation
+
+### Current Status
+
+✅ Repository Created
+
+✅ Integration Skeleton
+
+✅ Documentation
+
+🚧 Config Flow
+
+🚧 Entity Registry
+
+🚧 Matter Research
+
+---
+
+## Installation
+
+### Manual Installation
+
+Copy:
+
+```text
+custom_components/local_matter_bridge
+```
+
+to:
+
+```text
+/config/custom_components/local_matter_bridge
+```
+
+Restart Home Assistant.
+
+Navigate to:
+
+```text
+Settings
+→ Devices & Services
+→ Add Integration
+```
+
+Search for:
+
+```text
+Local Matter Bridge
+```
+
+---
+
+## Development
+
+Clone:
+
+```bash
+git clone https://github.com/Minnow1986/ha-local-matter-bridge.git
+```
+
+Checkout development branch:
+
+```bash
+git checkout develop
+```
+
+---
+
+## Roadmap
+
+### MVP
+
+- [x] Repository Creation
+- [x] Documentation
+- [ ] Config Flow
+- [ ] Persistent Storage
+- [ ] Entity Picker
+- [ ] Matter Endpoint Research
+- [ ] Single Endpoint Proof of Concept
+
+### Future
+
+- [ ] Alexa Validation
+- [ ] Google Home Validation
+- [ ] Apple Home Validation
+
+---
+
+## License
+
+MIT
