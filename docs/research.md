@@ -25,6 +25,5 @@ Status: Unknown
 ## References
 
 - Home Assistant Matter Integration
-- Matter Server
+- Home Assistant Matter Hub
 - HomeKit Bridge
-

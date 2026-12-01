@@ -1,8 +1,3 @@
-"""Persistent storage."""
-
-from __future__ import annotations
-
-from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .const import (
@@ -12,13 +7,9 @@ from .const import (
 
 
 class LocalMatterBridgeStorage:
-    """Storage manager."""
+    """Store exposed entities."""
 
-    def __init__(
-        self,
-        hass: HomeAssistant,
-    ) -> None:
-
+    def __init__(self, hass):
         self._store = Store(
             hass,
             STORAGE_VERSION,
@@ -26,7 +17,6 @@ class LocalMatterBridgeStorage:
         )
 
     async def async_load(self):
-
         data = await self._store.async_load()
 
         if data is None:
@@ -36,9 +26,24 @@ class LocalMatterBridgeStorage:
 
         return data
 
-    async def async_save(
+    async def async_add_entity(
         self,
-        data,
+        entity_id,
     ):
+        data = await self.async_load()
+
+        if entity_id not in data["entities"]:
+            data["entities"].append(entity_id)
+
+        await self._store.async_save(data)
+
+    async def async_remove_entity(
+        self,
+        entity_id,
+    ):
+        data = await self.async_load()
+
+        if entity_id in data["entities"]:
+            data["entities"].remove(entity_id)
 
         await self._store.async_save(data)

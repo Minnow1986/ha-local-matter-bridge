@@ -1,8 +1,8 @@
-# HA Local Matter Bridge Architecture
+# Architecture
 
-## Overview
+## Vision
 
-Convert Home Assistant entities into Matter bridge endpoints.
+Convert Home Assistant entities into bridgeable Matter endpoints.
 
 ## Flow
 
@@ -21,21 +21,16 @@ Examples:
 - Google Home
 - SmartThings
 
-## Supported Domains
-
-Phase 1
+## Supported Domains (Initial)
 
 - light
 - switch
 
-Phase 2
+## Future Domains
 
 - fan
 - cover
 - lock
-
-Phase 3
-
-- scenes
-- scripts
-- helpers
+- scene
+- script
+- input_boolean
