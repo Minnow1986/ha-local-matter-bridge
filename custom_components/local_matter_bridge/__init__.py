@@ -32,29 +32,25 @@ async def async_setup(
             for entity in entities
         )
 
-        _LOGGER.warning(
+        _LOGGER.info(
             "==== Local Matter Bridge Discovery ===="
         )
 
-        _LOGGER.warning(
+        _LOGGER.info(
             "Discovered %s supported entities",
             len(entities),
         )
 
-        _LOGGER.warning(
+        _LOGGER.info(
             "Matter Type Summary:"
         )
 
         for matter_type in sorted(counts):
-            _LOGGER.warning(
+            _LOGGER.info(
                 "  %s: %s",
                 matter_type,
                 counts[matter_type],
             )
-
-        _LOGGER.warning(
-            "======================================="
-        )
 
     hass.services.async_register(
         DOMAIN,
@@ -69,7 +65,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> bool:
-    """Set up a config entry."""
+    """Set up config entry."""
 
     hass.data[DOMAIN][entry.entry_id] = dict(
         entry.data
@@ -79,4 +75,14 @@ async def async_setup_entry(
 
 
 async def async_unload_entry(
-    hass: 
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+) -> bool:
+    """Unload config entry."""
+
+    hass.data[DOMAIN].pop(
+        entry.entry_id,
+        None,
+    )
+
+    return True
