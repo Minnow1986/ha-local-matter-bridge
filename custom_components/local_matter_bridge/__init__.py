@@ -8,6 +8,10 @@ from homeassistant.core import HomeAssistant, ServiceCall
 
 from .const import DOMAIN
 from .discovery import discover_entities
+from .logger_manager import (
+    get_level,
+    set_level,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,30 +36,96 @@ async def async_setup(
             for entity in entities
         )
 
-        _LOGGER.info(
+        _LOGGER.warning(
             "==== Local Matter Bridge Discovery ===="
         )
 
-        _LOGGER.info(
+        _LOGGER.warning(
             "Discovered %s supported entities",
             len(entities),
         )
 
-        _LOGGER.info(
+        _LOGGER.warning(
             "Matter Type Summary:"
         )
 
         for matter_type in sorted(counts):
-            _LOGGER.info(
+            _LOGGER.warning(
                 "  %s: %s",
                 matter_type,
                 counts[matter_type],
             )
 
+        _LOGGER.warning(
+            "======================================="
+        )
+
+    async def handle_set_log_level(
+        call: ServiceCall,
+    ) -> None:
+        """Set runtime logging level."""
+
+        level = call.data.get(
+            "level",
+            "INFO",
+        )
+
+        set_level(level)
+
+        _LOGGER.warning(
+            "Logger level changed to %s",
+            level,
+        )
+
+    async def handle_show_status(
+        call: ServiceCall,
+    ) -> None:
+        """Show runtime status."""
+
+        entities = discover_entities(hass)
+
+        _LOGGER.warning(
+            "==== Local Matter Bridge Status ===="
+        )
+
+        _LOGGER.warning(
+            "Current Log Level: %s",
+            get_level(),
+        )
+
+        _LOGGER.warning(
+            "Discovered Entities: %s",
+            len(entities),
+        )
+
+        _LOGGER.warning(
+            "Configured Entities: 0"
+        )
+
+        _LOGGER.warning(
+            "Matter Bridge Status: Not Started"
+        )
+
+        _LOGGER.warning(
+            "================================="
+        )
+
     hass.services.async_register(
         DOMAIN,
         "discover",
         handle_discover,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        "set_log_level",
+        handle_set_log_level,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        "show_status",
+        handle_show_status,
     )
 
     return True

@@ -1,3 +1,25 @@
 discover:
   name: Discover Entities
   description: Discover Home Assistant entities and map them to Matter device types.
+
+set_log_level:
+  name: Set Log Level
+  description: Change Local Matter Bridge logging level.
+
+  fields:
+    level:
+      name: Log Level
+      description: Logging level for the integration.
+      required: true
+
+      selector:
+        select:
+          options:
+            - DEBUG
+            - INFO
+            - WARNING
+            - ERROR
+
+show_status:
+  name: Show Status
+  description: Show Local Matter Bridge runtime status.
