@@ -29,7 +29,9 @@ async def async_setup(
     ) -> None:
         """Discover supported entities."""
 
-        entities = discover_entities(hass)
+        discovery = discover_entities(hass)
+
+        entities = discovery["entities"]
 
         counts = Counter(
             entity["matter_type"]
@@ -42,7 +44,22 @@ async def async_setup(
 
         _LOGGER.warning(
             "Discovered %s supported entities",
-            len(entities),
+            discovery["count"],
+        )
+
+        _LOGGER.warning(
+            "Skipped unavailable: %s",
+            discovery["skipped_unavailable"],
+        )
+
+        _LOGGER.warning(
+            "Skipped unknown: %s",
+            discovery["skipped_unknown"],
+        )
+
+        _LOGGER.warning(
+            "Skipped unsupported: %s",
+            discovery["skipped_unsupported"],
         )
 
         _LOGGER.warning(
@@ -82,7 +99,7 @@ async def async_setup(
     ) -> None:
         """Show runtime status."""
 
-        entities = discover_entities(hass)
+        discovery = discover_entities(hass)
 
         _LOGGER.warning(
             "==== Local Matter Bridge Status ===="
@@ -95,7 +112,17 @@ async def async_setup(
 
         _LOGGER.warning(
             "Discovered Entities: %s",
-            len(entities),
+            discovery["count"],
+        )
+
+        _LOGGER.warning(
+            "Skipped Unavailable: %s",
+            discovery["skipped_unavailable"],
+        )
+
+        _LOGGER.warning(
+            "Skipped Unknown: %s",
+            discovery["skipped_unknown"],
         )
 
         _LOGGER.warning(
