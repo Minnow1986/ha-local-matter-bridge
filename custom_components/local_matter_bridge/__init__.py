@@ -1,7 +1,7 @@
 """Local Matter Bridge."""
 
 import logging
-from collections import Counter
+from collections import Counter, defaultdict
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -38,43 +38,28 @@ async def async_setup(
             for entity in entities
         )
 
-        _LOGGER.warning(
-            "==== Local Matter Bridge Discovery ===="
-        )
-
-        _LOGGER.warning(
-            "Discovered %s supported entities",
-            discovery["count"],
-        )
-
-        _LOGGER.warning(
-            "Skipped unavailable: %s",
-            discovery["skipped_unavailable"],
-        )
-
-        _LOGGER.warning(
-            "Skipped unknown: %s",
-            discovery["skipped_unknown"],
-        )
-
-        _LOGGER.warning(
-            "Skipped unsupported: %s",
-            discovery["skipped_unsupported"],
-        )
-
-        _LOGGER.warning(
-            "Matter Type Summary:"
-        )
+        report = [
+            "",
+            "==== Local Matter Bridge Discovery ====",
+            f"Discovered: {discovery['count']}",
+            f"Skipped unavailable: {discovery['skipped_unavailable']}",
+            f"Skipped unknown: {discovery['skipped_unknown']}",
+            f"Skipped unsupported: {discovery['skipped_unsupported']}",
+            "",
+            "Matter Type Summary:",
+        ]
 
         for matter_type in sorted(counts):
-            _LOGGER.warning(
-                "  %s: %s",
-                matter_type,
-                counts[matter_type],
+            report.append(
+                f"  {matter_type}: {counts[matter_type]}"
             )
 
-        _LOGGER.warning(
+        report.append(
             "======================================="
+        )
+
+        _LOGGER.warning(
+            "\n".join(report)
         )
 
     async def handle_set_log_level(
@@ -101,40 +86,64 @@ async def async_setup(
 
         discovery = discover_entities(hass)
 
+        report = [
+            "",
+            "==== Local Matter Bridge Status ====",
+            f"Current Log Level: {get_level()}",
+            f"Discovered Entities: {discovery['count']}",
+            f"Skipped Unavailable: {discovery['skipped_unavailable']}",
+            f"Skipped Unknown: {discovery['skipped_unknown']}",
+            "Configured Entities: 0",
+            "Matter Bridge Status: Not Started",
+            "=================================",
+        ]
+
         _LOGGER.warning(
-            "==== Local Matter Bridge Status ===="
+            "\n".join(report)
+        )
+
+    async def handle_show_examples(
+        call: ServiceCall,
+    ) -> None:
+        """Show sample entities by Matter type."""
+
+        discovery = discover_entities(hass)
+
+        examples = defaultdict(list)
+
+        for entity in discovery["entities"]:
+
+            matter_type = entity["matter_type"]
+
+            if len(examples[matter_type]) < 10:
+                examples[matter_type].append(
+                    entity["entity_id"]
+                )
+
+        report = [
+            "",
+            "==== Local Matter Bridge Examples ====",
+        ]
+
+        for matter_type in sorted(examples):
+
+            report.append("")
+            report.append(
+                f"{matter_type.upper()}:"
+            )
+
+            for entity_id in examples[matter_type]:
+                report.append(
+                    f"  {entity_id}"
+                )
+
+        report.append("")
+        report.append(
+            "====================================="
         )
 
         _LOGGER.warning(
-            "Current Log Level: %s",
-            get_level(),
-        )
-
-        _LOGGER.warning(
-            "Discovered Entities: %s",
-            discovery["count"],
-        )
-
-        _LOGGER.warning(
-            "Skipped Unavailable: %s",
-            discovery["skipped_unavailable"],
-        )
-
-        _LOGGER.warning(
-            "Skipped Unknown: %s",
-            discovery["skipped_unknown"],
-        )
-
-        _LOGGER.warning(
-            "Configured Entities: 0"
-        )
-
-        _LOGGER.warning(
-            "Matter Bridge Status: Not Started"
-        )
-
-        _LOGGER.warning(
-            "================================="
+            "\n".join(report)
         )
 
     hass.services.async_register(
@@ -153,6 +162,12 @@ async def async_setup(
         DOMAIN,
         "show_status",
         handle_show_status,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        "show_examples",
+        handle_show_examples,
     )
 
     return True

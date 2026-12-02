@@ -23,3 +23,7 @@ set_log_level:
 show_status:
   name: Show Status
   description: Show Local Matter Bridge runtime status.
+
+show_examples:
+  name: Show Examples
+  description: Display example entities for each Matter type.
