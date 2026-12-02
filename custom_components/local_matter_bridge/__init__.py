@@ -79,14 +79,4 @@ async def async_setup_entry(
 
 
 async def async_unload_entry(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-) -> bool:
-    """Unload a config entry."""
-
-    hass.data[DOMAIN].pop(
-        entry.entry_id,
-        None,
-    )
-
-    return True
+    hass: 
