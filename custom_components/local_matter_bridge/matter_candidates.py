@@ -1,38 +1,34 @@
 """Matter candidate evaluation."""
 
-
-SUPPORTED_DOMAINS = {
-    "light",
-    "switch",
-    "fan",
-    "lock",
-    "cover",
-    "binary_sensor",
-    "sensor",
-}
-
-
-def is_candidate(device):
-    """Determine if a device is a Matter candidate."""
-
-    for entity in device["entities"]:
-
-        domain = entity["domain"]
-
-        if domain in SUPPORTED_DOMAINS:
-            return True
-
-    return False
+from .device_classifier import (
+    DeviceClassification,
+    classify_device,
+)
 
 
 def get_candidates(devices):
-    """Return candidate Matter devices."""
+    """Return Matter candidate devices."""
 
     candidates = []
 
     for device in devices:
 
-        if is_candidate(device):
-            candidates.append(device)
+        classification = classify_device(
+            device
+        )
+
+        if classification in (
+            DeviceClassification.CONTROL,
+            DeviceClassification.SENSOR,
+            DeviceClassification.HYBRID,
+        ):
+
+            device["classification"] = (
+                classification.value
+            )
+
+            candidates.append(
+                device
+            )
 
     return candidates
