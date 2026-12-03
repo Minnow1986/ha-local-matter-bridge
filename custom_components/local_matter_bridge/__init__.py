@@ -7,6 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 
 from .const import DOMAIN
+from .device_discovery import discover_devices
 from .discovery import discover_entities
 from .logger_manager import (
     get_level,
@@ -62,6 +63,54 @@ async def async_setup(
             "\n".join(report)
         )
 
+    async def handle_discover_devices(
+        call: ServiceCall,
+    ) -> None:
+        """Discover Home Assistant devices."""
+
+        devices = discover_devices(hass)
+
+        report = [
+            "",
+            "==== Local Matter Bridge Device Discovery ====",
+            f"Devices Discovered: {len(devices)}",
+            "",
+        ]
+
+        for device in devices[:20]:
+
+            report.append(
+                f"Device: {device['name']}"
+            )
+
+            report.append(
+                f"  Manufacturer: {device.get('manufacturer', 'Unknown')}"
+            )
+
+            report.append(
+                f"  Model: {device.get('model', 'Unknown')}"
+            )
+
+            report.append(
+                f"  Entities: {len(device['entities'])}"
+            )
+
+            for entity in device["entities"][:5]:
+
+                report.append(
+                    f"    {entity['entity_id']}"
+                )
+
+            report.append("")
+
+        report.append(
+            "==============================================="
+        )
+
+        _LOGGER.warning(
+            "\n".join(report)
+        )
+
     async def handle_set_log_level(
         call: ServiceCall,
     ) -> None:
@@ -93,7 +142,8 @@ async def async_setup(
             f"Discovered Entities: {discovery['count']}",
             f"Skipped Unavailable: {discovery['skipped_unavailable']}",
             f"Skipped Unknown: {discovery['skipped_unknown']}",
-            "Configured Entities: 0",
+            f"Skipped Unsupported: {discovery['skipped_unsupported']}",
+            "Configured Devices: 0",
             "Matter Bridge Status: Not Started",
             "=================================",
         ]
@@ -133,6 +183,7 @@ async def async_setup(
             )
 
             for entity_id in examples[matter_type]:
+
                 report.append(
                     f"  {entity_id}"
                 )
@@ -150,6 +201,12 @@ async def async_setup(
         DOMAIN,
         "discover",
         handle_discover,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        "discover_devices",
+        handle_discover_devices,
     )
 
     hass.services.async_register(

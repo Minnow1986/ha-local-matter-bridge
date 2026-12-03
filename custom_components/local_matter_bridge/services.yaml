@@ -2,6 +2,10 @@ discover:
   name: Discover Entities
   description: Discover Home Assistant entities and map them to Matter device types.
 
+discover_devices:
+  name: Discover Devices
+  description: Discover Home Assistant devices and associated entities.
+
 set_log_level:
   name: Set Log Level
   description: Change Local Matter Bridge logging level.
@@ -27,3 +31,4 @@ show_status:
 show_examples:
   name: Show Examples
   description: Display example entities for each Matter type.
+
