@@ -13,6 +13,7 @@ from .logger_manager import (
     get_level,
     set_level,
 )
+from .matter_candidates import get_candidates
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -25,11 +26,7 @@ async def async_setup(
 
     hass.data.setdefault(DOMAIN, {})
 
-    async def handle_discover(
-        call: ServiceCall,
-    ) -> None:
-        """Discover supported entities."""
-
+    async def handle_discover(call: ServiceCall) -> None:
         discovery = discover_entities(hass)
 
         entities = discovery["entities"]
@@ -59,14 +56,11 @@ async def async_setup(
             "======================================="
         )
 
-        _LOGGER.warning(
-            "\n".join(report)
-        )
+        _LOGGER.warning("\n".join(report))
 
     async def handle_discover_devices(
         call: ServiceCall,
     ) -> None:
-        """Discover Home Assistant devices."""
 
         devices = discover_devices(hass)
 
@@ -84,22 +78,8 @@ async def async_setup(
             )
 
             report.append(
-                f"  Manufacturer: {device.get('manufacturer', 'Unknown')}"
-            )
-
-            report.append(
-                f"  Model: {device.get('model', 'Unknown')}"
-            )
-
-            report.append(
                 f"  Entities: {len(device['entities'])}"
             )
-
-            for entity in device["entities"][:5]:
-
-                report.append(
-                    f"    {entity['entity_id']}"
-                )
 
             report.append("")
 
@@ -111,10 +91,44 @@ async def async_setup(
             "\n".join(report)
         )
 
+    async def handle_discover_candidates(
+        call: ServiceCall,
+    ) -> None:
+
+        devices = discover_devices(hass)
+
+        candidates = get_candidates(
+            devices
+        )
+
+        report = [
+            "",
+            "==== Matter Candidate Discovery ====",
+            f"Devices Discovered: {len(devices)}",
+            f"Matter Candidates: {len(candidates)}",
+            "",
+            "Sample Candidates:",
+            "",
+        ]
+
+        for device in candidates[:25]:
+
+            report.append(
+                f"  {device['name']}"
+            )
+
+        report.append("")
+        report.append(
+            "====================================="
+        )
+
+        _LOGGER.warning(
+            "\n".join(report)
+        )
+
     async def handle_set_log_level(
         call: ServiceCall,
     ) -> None:
-        """Set runtime logging level."""
 
         level = call.data.get(
             "level",
@@ -131,7 +145,6 @@ async def async_setup(
     async def handle_show_status(
         call: ServiceCall,
     ) -> None:
-        """Show runtime status."""
 
         discovery = discover_entities(hass)
 
@@ -152,51 +165,6 @@ async def async_setup(
             "\n".join(report)
         )
 
-    async def handle_show_examples(
-        call: ServiceCall,
-    ) -> None:
-        """Show sample entities by Matter type."""
-
-        discovery = discover_entities(hass)
-
-        examples = defaultdict(list)
-
-        for entity in discovery["entities"]:
-
-            matter_type = entity["matter_type"]
-
-            if len(examples[matter_type]) < 10:
-                examples[matter_type].append(
-                    entity["entity_id"]
-                )
-
-        report = [
-            "",
-            "==== Local Matter Bridge Examples ====",
-        ]
-
-        for matter_type in sorted(examples):
-
-            report.append("")
-            report.append(
-                f"{matter_type.upper()}:"
-            )
-
-            for entity_id in examples[matter_type]:
-
-                report.append(
-                    f"  {entity_id}"
-                )
-
-        report.append("")
-        report.append(
-            "====================================="
-        )
-
-        _LOGGER.warning(
-            "\n".join(report)
-        )
-
     hass.services.async_register(
         DOMAIN,
         "discover",
@@ -211,6 +179,12 @@ async def async_setup(
 
     hass.services.async_register(
         DOMAIN,
+        "discover_candidates",
+        handle_discover_candidates,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
         "set_log_level",
         handle_set_log_level,
     )
@@ -221,12 +195,6 @@ async def async_setup(
         handle_show_status,
     )
 
-    hass.services.async_register(
-        DOMAIN,
-        "show_examples",
-        handle_show_examples,
-    )
-
     return True
 
 
@@ -234,7 +202,6 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> bool:
-    """Set up config entry."""
 
     hass.data[DOMAIN][entry.entry_id] = dict(
         entry.data
@@ -247,7 +214,6 @@ async def async_unload_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> bool:
-    """Unload config entry."""
 
     hass.data[DOMAIN].pop(
         entry.entry_id,
