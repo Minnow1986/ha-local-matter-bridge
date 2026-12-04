@@ -1,23 +1,30 @@
-discover:
-  name: Discover Entities
-  description: Discover Home Assistant entities and map them to Matter device types.
-
 discover_devices:
   name: Discover Devices
   description: Discover Home Assistant devices and associated entities.
 
 discover_candidates:
-  name: Discover Matter Candidates
-  description: Discover Home Assistant devices that are potential Matter bridge candidates.
+  name: Discover Candidates
+  description: Classify devices.
+
+select_device:
+  name: Select Device
+  description: Add a device to the Matter Bridge selection.
+
+  fields:
+    device_name:
+      required: true
+      selector:
+        text:
+
+show_selected:
+  name: Show Selected Devices
+  description: Display selected devices.
 
 set_log_level:
   name: Set Log Level
-  description: Change Local Matter Bridge logging level.
 
   fields:
     level:
-      name: Log Level
-      description: Logging level for the integration.
       required: true
 
       selector:
@@ -30,8 +37,3 @@ set_log_level:
 
 show_status:
   name: Show Status
-  description: Show Local Matter Bridge runtime status.
-
-show_examples:
-  name: Show Examples
-  description: Display example entities for each Matter type.
