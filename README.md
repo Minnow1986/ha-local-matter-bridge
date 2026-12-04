@@ -31,19 +31,35 @@ Similar to HomeKit Bridge, users will be able to select entities and expose them
 - Dynamic Matter Endpoint Mapping
 - Local-Only Operation
 
-### Current Status
+## Current Progress
 
-✅ Repository Created
+### Phase 1 - Discovery ✅
 
-✅ Integration Skeleton
+- Entity Discovery
+- Device Discovery
+- Availability Filtering
+- Device Classification
+- Persistent Storage
 
-✅ Documentation
+### Phase 2 - Device Selection ✅
 
-🚧 Config Flow
+- Select Device Service
+- Persistent Device Storage
+- Selected Device Reporting
 
-🚧 Entity Registry
+### Phase 3 - In Progress 🚧
 
-🚧 Matter Research
+- Home Assistant Integration UI
+- Options Flow Device Selection
+
+### Future
+
+- Device Profiles
+- Matter Endpoint Generation
+- Matter Bridge Publication
+- Alexa Testing
+- Apple Home Testing
+- Google Home Testing
 
 ---
 
