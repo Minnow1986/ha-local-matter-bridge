@@ -6,7 +6,10 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 
-from .const import DOMAIN, DEFAULT_NAME
+from .const import (
+    DEFAULT_NAME,
+    DOMAIN,
+)
 
 
 class LocalMatterBridgeConfigFlow(
@@ -21,7 +24,7 @@ class LocalMatterBridgeConfigFlow(
         self,
         user_input=None,
     ):
-        """Handle initial setup."""
+        """Handle setup."""
 
         if user_input is not None:
 
@@ -54,12 +57,10 @@ class LocalMatterBridgeConfigFlow(
     def async_get_options_flow(
         config_entry,
     ):
-        """Get the options flow."""
+        """Return options flow."""
 
         return (
-            LocalMatterBridgeOptionsFlow(
-                config_entry
-            )
+            LocalMatterBridgeOptionsFlow()
         )
 
 
@@ -67,14 +68,6 @@ class LocalMatterBridgeOptionsFlow(
     config_entries.OptionsFlow,
 ):
     """Handle options."""
-
-    def __init__(
-        self,
-        config_entry,
-    ):
-        self.config_entry = (
-            config_entry
-        )
 
     async def async_step_init(
         self,
@@ -84,11 +77,9 @@ class LocalMatterBridgeOptionsFlow(
 
         if user_input is not None:
 
-            return (
-                self.async_create_entry(
-                    title="",
-                    data=user_input,
-                )
+            return self.async_create_entry(
+                title="",
+                data=user_input,
             )
 
         current_name = (
