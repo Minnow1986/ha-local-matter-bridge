@@ -5,9 +5,6 @@ from __future__ import annotations
 import voluptuous as vol
 import random
 import datetime
-import qrcode
-import io
-import base64
 
 from homeassistant import config_entries
 from homeassistant.helpers import selector
@@ -20,24 +17,6 @@ from .const import (
     DOMAIN,
 )
 from .device_discovery import discover_devices
-
-
-def get_qr_base64_image(text):
-    """Generate a real PNG QR code image encoded as base64 for Markdown."""
-    qr = qrcode.QRCode(
-        version=1,
-        error_correction=qrcode.constants.ERROR_CORRECT_L,
-        box_size=4,
-        border=2,
-    )
-    qr.add_data(text)
-    qr.make(fit=True)
-    
-    img = qr.make_image(fill_color="black", back_color="white")
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    b64_str = base64.b64encode(buf.getvalue()).decode("utf-8")
-    return f"data:image/png;base64,{b64_str}"
 
 
 class LocalMatterBridgeConfigFlow(
@@ -139,24 +118,12 @@ class LocalMatterBridgeOptionsFlow(
         current_devices = self._config_entry.options.get(CONF_SELECTED_DEVICES, [])
         current_labels = self._config_entry.options.get(CONF_SELECTED_LABELS, [])
 
-        # Fetch stats & generate real image
-        passcode = self._config_entry.data.get("passcode", "N/A")
-        discriminator = self._config_entry.data.get("discriminator", "N/A")
-        qr_str = self._config_entry.data.get("qr_code_str", "MT:TEST")
-        comm_date = self._config_entry.data.get("commissioned_date", "Unknown")
+        # Fetch stats
+        passcode = str(self._config_entry.data.get("passcode", "N/A"))
+        discriminator = str(self._config_entry.data.get("discriminator", "N/A"))
+        qr_str = str(self._config_entry.data.get("qr_code_str", "MT:TEST"))
+        comm_date = str(self._config_entry.data.get("commissioned_date", "Unknown"))
         exposed_count = len(self._config_entry.options.get("exposed_entities", []))
-        
-        img_data = get_qr_base64_image(qr_str)
-
-        status_markdown = (
-            f"\n\n---\n"
-            f"### Matter Bridge Pairing Info\n"
-            f"- **Exposed Entities:** {exposed_count}\n"
-            f"- **Commissioned Date:** {comm_date}\n"
-            f"- **Passcode:** `{passcode}`\n"
-            f"- **Discriminator:** `{discriminator}`\n\n"
-            f"![Pairing QR Code]({img_data})"
-        )
 
         schema = vol.Schema(
             {
@@ -186,9 +153,14 @@ class LocalMatterBridgeOptionsFlow(
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                # Display pairing details directly in the form fields
+                vol.Optional("info_entities", default=f"Exposed Entities: {exposed_count}"): str,
+                vol.Optional("info_date", default=f"Commissioned: {comm_date}"): str,
+                vol.Optional("info_passcode", default=f"Passcode: {passcode}"): str,
+                vol.Optional("info_disc", default=f"Discriminator: {discriminator}"): str,
+                vol.Optional("info_qr", default=f"QR String: {qr_str}"): str,
                 vol.Optional(
                     "reset_qr",
-                    description={"suggested_value": "Reset QR Code"},
                     default=False,
                 ): selector.BooleanSelector(),
             }
@@ -197,9 +169,6 @@ class LocalMatterBridgeOptionsFlow(
         return self.async_show_form(
             step_id="init",
             data_schema=schema,
-            description_placeholders={
-                "step": f"Select labels/devices.{status_markdown}"
-            },
         )
 
     async def async_step_devices(
@@ -251,20 +220,6 @@ class LocalMatterBridgeOptionsFlow(
             list(device_options.keys()),
         )
 
-        passcode = self._config_entry.data.get("passcode", "N/A")
-        discriminator = self._config_entry.data.get("discriminator", "N/A")
-        comm_date = self._config_entry.data.get("commissioned_date", "Unknown")
-        img_data = get_qr_base64_image(self._config_entry.data.get("qr_code_str", "MT:TEST"))
-
-        status_markdown = (
-            f"\n\n---\n"
-            f"### Matter Bridge Pairing Info\n"
-            f"- **Commissioned Date:** {comm_date}\n"
-            f"- **Passcode:** `{passcode}`\n"
-            f"- **Discriminator:** `{discriminator}`\n\n"
-            f"![Pairing QR Code]({img_data})"
-        )
-
         schema = vol.Schema(
             {
                 vol.Optional(
@@ -286,7 +241,4 @@ class LocalMatterBridgeOptionsFlow(
         return self.async_show_form(
             step_id="devices",
             data_schema=schema,
-            description_placeholders={
-                "info": f"Select devices to expose:{status_markdown}"
-            },
         )
