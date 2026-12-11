@@ -2,15 +2,13 @@
 
 A Home Assistant custom integration for exposing Home Assistant entities as Matter bridge devices through a native Home Assistant experience.
 
-> Early development and research project.
-
 ---
 
 ## Overview
 
 The goal of Local Matter Bridge is to provide a Home Assistant-native experience for publishing Home Assistant entities as Matter bridge endpoints.
 
-Similar to HomeKit Bridge, users will be able to select entities and expose them as Matter devices for use with:
+Similar to HomeKit Bridge, users are able to create multiple independent bridge instances, select devices/labels, and expose them as Matter devices for use with:
 
 - Amazon Alexa
 - Apple Home
@@ -22,28 +20,13 @@ Similar to HomeKit Bridge, users will be able to select entities and expose them
 
 ## Features
 
-### Planned
+### Implemented
 
-- Native Home Assistant Integration
-- Config Flow
-- Entity Selection UI
-- Persistent Storage
-- Dynamic Matter Endpoint Mapping
-- Local-Only Operation
-
-### Current Status
-
-✅ Repository Created
-
-✅ Integration Skeleton
-
-✅ Documentation
-
-🚧 Config Flow
-
-🚧 Entity Registry
-
-🚧 Matter Research
+- Native Home Assistant Integration: Multi-instance support (e.g., separate Z-Wave and Zigbee bridges).
+- Smart Filtering: Automatically filters out configuration/diagnostic clutter and exposes only active, enabled, and visible primary control entities.
+- Label & Device Selection UI: Two-step configuration flow to select labels/devices and review clean device names.
+- Persistent Pairing Info: Displays an embedded QR Code image, Passcode, Discriminator, Commissioned Date, and Exposed Entity Count directly inside the configuration popup.
+- Reset Capability: Option to reset the QR code and pairing credentials to start fresh.
 
 ---
 
@@ -52,71 +35,40 @@ Similar to HomeKit Bridge, users will be able to select entities and expose them
 ### Manual Installation
 
 Copy:
-
-```text
 custom_components/local_matter_bridge
-```
 
 to:
-
-```text
 /config/custom_components/local_matter_bridge
-```
 
 Restart Home Assistant.
 
 Navigate to:
-
-```text
-Settings
-→ Devices & Services
-→ Add Integration
-```
+Settings → Devices & Services → Add Integration
 
 Search for:
-
-```text
 Local Matter Bridge
-```
+
+---
+
+## Configuration & Usage
+
+1. Add Bridge: Add a new instance (e.g., "Z-Wave Matter Hub").
+2. Configure: Click the configure wheel.
+3. Select Scope: Choose Home Assistant Labels or specific Devices.
+4. Review Devices: Review the clean list of discovered devices and their primary controls.
+5. Pair: Scan the embedded QR Code directly from the bottom of the configuration popup using your preferred smart home ecosystem app (Google Home, Apple Home, Alexa).
 
 ---
 
 ## Development
 
 Clone:
-
-```bash
 git clone https://github.com/Minnow1986/ha-local-matter-bridge.git
-```
 
 Checkout development branch:
-
-```bash
 git checkout develop
-```
-
----
-
-## Roadmap
-
-### MVP
-
-- [x] Repository Creation
-- [x] Documentation
-- [ ] Config Flow
-- [ ] Persistent Storage
-- [ ] Entity Picker
-- [ ] Matter Endpoint Research
-- [ ] Single Endpoint Proof of Concept
-
-### Future
-
-- [ ] Alexa Validation
-- [ ] Google Home Validation
-- [ ] Apple Home Validation
 
 ---
 
 ## License
-
-MIT
+MIT.
