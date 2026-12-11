@@ -7,6 +7,7 @@ import random
 import datetime
 import qrcode
 import io
+import base64
 
 from homeassistant import config_entries
 from homeassistant.helpers import selector
@@ -21,23 +22,22 @@ from .const import (
 from .device_discovery import discover_devices
 
 
-def generate_ascii_qr(text):
-    """Generate a clean ASCII QR code viewable in HA markdown."""
+def get_qr_base64_image(text):
+    """Generate a real PNG QR code image encoded as base64 for Markdown."""
     qr = qrcode.QRCode(
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_L,
-        box_size=1,
-        border=1,
+        box_size=4,
+        border=2,
     )
     qr.add_data(text)
     qr.make(fit=True)
     
-    # Build unicode block representation
-    lines = []
-    for row in qr.modules:
-        line = "".join("██" if col else "  " for col in row)
-        lines.append(line)
-    return "\n".join(lines)
+    img = qr.make_image(fill_color="black", back_color="white")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    b64_str = base64.b64encode(buf.getvalue()).decode("utf-8")
+    return f"data:image/png;base64,{b64_str}"
 
 
 class LocalMatterBridgeConfigFlow(
@@ -54,10 +54,9 @@ class LocalMatterBridgeConfigFlow(
     ):
         """Handle setup."""
         if user_input is not None:
-            # Generate permanent pairing credentials on creation
             passcode = random.randint(10000000, 99999999)
             discriminator = random.randint(1000, 3840)
-            qr_str = f"MT:Y.K9042C00KA0648G00" # Standard test bridge payload
+            qr_str = f"MT:Y.K9042C00KA0648G00"
             commissioned_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
             return self.async_create_entry(
@@ -113,7 +112,6 @@ class LocalMatterBridgeOptionsFlow(
         """Step 1: Select Labels and Devices."""
         if user_input is not None:
             if user_input.get("reset_qr"):
-                # Reset barcode to start fresh
                 new_passcode = random.randint(10000000, 99999999)
                 new_disc = random.randint(1000, 3840)
                 new_date = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -141,22 +139,23 @@ class LocalMatterBridgeOptionsFlow(
         current_devices = self._config_entry.options.get(CONF_SELECTED_DEVICES, [])
         current_labels = self._config_entry.options.get(CONF_SELECTED_LABELS, [])
 
-        # Fetch stats for bottom display
+        # Fetch stats & generate real image
         passcode = self._config_entry.data.get("passcode", "N/A")
+        discriminator = self._config_entry.data.get("discriminator", "N/A")
         qr_str = self._config_entry.data.get("qr_code_str", "MT:TEST")
         comm_date = self._config_entry.data.get("commissioned_date", "Unknown")
         exposed_count = len(self._config_entry.options.get("exposed_entities", []))
         
-        ascii_qr = generate_ascii_qr(qr_str)
+        img_data = get_qr_base64_image(qr_str)
 
         status_markdown = (
             f"\n\n---\n"
-            f"### Matter Bridge Status\n"
+            f"### Matter Bridge Pairing Info\n"
             f"- **Exposed Entities:** {exposed_count}\n"
             f"- **Commissioned Date:** {comm_date}\n"
-            f"- **Pairing Passcode:** `{passcode}`\n\n"
-            f"**Pairing QR Code:**\n"
-            f"```\n{ascii_qr}\n```"
+            f"- **Passcode:** `{passcode}`\n"
+            f"- **Discriminator:** `{discriminator}`\n\n"
+            f"![Pairing QR Code]({img_data})"
         )
 
         schema = vol.Schema(
@@ -189,6 +188,7 @@ class LocalMatterBridgeOptionsFlow(
                 ),
                 vol.Optional(
                     "reset_qr",
+                    description={"suggested_value": "Reset QR Code"},
                     default=False,
                 ): selector.BooleanSelector(),
             }
@@ -251,18 +251,18 @@ class LocalMatterBridgeOptionsFlow(
             list(device_options.keys()),
         )
 
-        # Bottom stats
         passcode = self._config_entry.data.get("passcode", "N/A")
+        discriminator = self._config_entry.data.get("discriminator", "N/A")
         comm_date = self._config_entry.data.get("commissioned_date", "Unknown")
-        ascii_qr = generate_ascii_qr(self._config_entry.data.get("qr_code_str", "MT:TEST"))
+        img_data = get_qr_base64_image(self._config_entry.data.get("qr_code_str", "MT:TEST"))
 
         status_markdown = (
             f"\n\n---\n"
-            f"### Matter Bridge Status\n"
+            f"### Matter Bridge Pairing Info\n"
             f"- **Commissioned Date:** {comm_date}\n"
-            f"- **Pairing Passcode:** `{passcode}`\n\n"
-            f"**Pairing QR Code:**\n"
-            f"```\n{ascii_qr}\n```"
+            f"- **Passcode:** `{passcode}`\n"
+            f"- **Discriminator:** `{discriminator}`\n\n"
+            f"![Pairing QR Code]({img_data})"
         )
 
         schema = vol.Schema(
