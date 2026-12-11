@@ -14,7 +14,7 @@ from .const import (
     DEFAULT_NAME,
     DOMAIN,
 )
-from .device_discovery import discover_devices, get_filtered_entities
+from .device_discovery import discover_devices
 
 
 class LocalMatterBridgeConfigFlow(
@@ -79,14 +79,11 @@ class LocalMatterBridgeOptionsFlow(
         if user_input is not None:
             self._selected_labels = user_input.get(CONF_SELECTED_LABELS, [])
             self._selected_devices = user_input.get(CONF_SELECTED_DEVICES, [])
-            # Move to step 2 to see and refine the specific entities
-            return await self.async_step_entities()
+            return await self.async_step_devices()
 
-        # Discover devices
         devices = discover_devices(self.hass)
         device_options = {dev["id"]: dev["name"] for dev in sorted(devices, key=lambda x: x["name"])}
 
-        # Discover labels
         label_registry = lr.async_get(self.hass)
         label_options = {label.label_id: label.name for label in label_registry.labels.values()}
 
@@ -127,63 +124,82 @@ class LocalMatterBridgeOptionsFlow(
         return self.async_show_form(
             step_id="init",
             data_schema=schema,
-            description_placeholders={"step": "Select labels or devices to filter by."},
         )
 
-    async def async_step_entities(
+    async def async_step_devices(
         self,
         user_input=None,
     ):
-        """Step 2: See and select the exact active entities."""
-        # Resolve all active entities matching the labels/devices from Step 1
-        matched_entities = get_filtered_entities(self.hass, self._selected_devices, self._selected_labels)
+        """Step 2: See and select clean Device Names."""
+        all_devices = discover_devices(self.hass)
         
-        entity_options = {
-            ent["entity_id"]: f"{ent.get('original_name') or ent['entity_id']} ({ent['entity_id']})"
-            for ent in matched_entities
+        target_device_ids = set(self._selected_devices)
+        selected_labels_set = set(self._selected_labels)
+        
+        # Find devices matching labels
+        matched_devs = []
+        for dev in all_devices:
+            if dev["id"] in target_device_ids or any(l in selected_labels_set for l in dev.get("labels", [])):
+                # Check if device has at least one primary control entity (not config/diagnostic)
+                primary_ents = [
+                    e for e in dev["entities"] 
+                    if e.get("entity_category") is None or e.get("entity_category") == "None"
+                ]
+                if primary_ents:
+                    matched_devs.append(dev)
+
+        device_options = {
+            dev["id"]: f"{dev['name']} ({len([e for e in dev['entities'] if e.get('entity_category') is None or e.get('entity_category') == 'None'])} controls)"
+            for dev in sorted(matched_devs, key=lambda x: x["name"])
         }
 
         if user_input is not None:
-            # Save everything into options
+            final_selected_devices = user_input.get("final_devices", [])
+            
+            # Automatically resolve all primary control entities for the chosen devices
+            exposed_entities = []
+            for dev in matched_devs:
+                if dev["id"] in final_selected_devices:
+                    for ent in dev["entities"]:
+                        if ent.get("entity_category") is None or ent.get("entity_category") == "None":
+                            exposed_entities.append(ent["entity_id"])
+
             return self.async_create_entry(
                 title="",
                 data={
                     CONF_SELECTED_LABELS: self._selected_labels,
-                    CONF_SELECTED_DEVICES: self._selected_devices,
-                    "exposed_entities": user_input.get("exposed_entities", []),
+                    CONF_SELECTED_DEVICES: final_selected_devices,
+                    "exposed_entities": exposed_entities,
                 },
             )
 
-        # Default all matched active entities to checked
-        current_exposed = self._config_entry.options.get(
-            "exposed_entities",
-            list(entity_options.keys()),
+        current_final = self._config_entry.options.get(
+            CONF_SELECTED_DEVICES,
+            list(device_options.keys()),
         )
-        # Ensure we only default to ones that actually exist in our current match
-        valid_defaults = [e for e in current_exposed if e in entity_options]
 
         schema = vol.Schema(
             {
                 vol.Optional(
-                    "exposed_entities",
-                    default=valid_defaults,
+                    "final_devices",
+                    default=[d for d in current_final if d in device_options],
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[
-                            selector.SelectOptionDict(value=ent_id, label=name)
-                            for ent_id, name in entity_options.items()
+                            selector.SelectOptionDict(value=dev_id, label=name)
+                            for dev_id, name in device_options.items()
                         ],
                         multiple=True,
-                        mode=selector.SelectSelectorMode.LIST,  # Shows a nice checklist!
+                        mode=selector.SelectSelectorMode.LIST,
                     )
                 )
             }
         )
 
         return self.async_show_form(
-            step_id="entities",
+            step_id="devices",
             data_schema=schema,
             description_placeholders={
-                "info": f"Found {len(entity_options)} active entities matching your labels/devices. Select which ones to expose:"
+                "info": f"Found {len(device_options)} devices. Select devices to expose their primary controls:"
             },
         )
