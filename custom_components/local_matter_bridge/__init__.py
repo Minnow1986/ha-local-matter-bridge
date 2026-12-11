@@ -35,6 +35,7 @@ from .logger_manager import (
 from .storage import (
     LocalMatterBridgeStorage,
 )
+from .matter_bridge import LocalMatterHub
 
 _LOGGER = logging.getLogger(
     __name__
@@ -107,54 +108,36 @@ async def async_setup(
             "==== Selected Devices & Labels ====",
         ]
 
-        for entry_id in hass.data[DOMAIN]:
-
-            entry = hass.config_entries.async_get_entry(
-                entry_id
-            )
-
-            if not entry:
-                continue
-
-            selected_dev = (
-                entry.options.get(
-                    CONF_SELECTED_DEVICES,
-                    [],
-                )
-            )
-            selected_lab = (
-                entry.options.get(
-                    CONF_SELECTED_LABELS,
-                    [],
-                )
-            )
-            
-            entities = get_filtered_entities(hass, selected_dev, selected_lab)
+        for entry_id, hub in hass.data[DOMAIN].items():
+            entry = hub.entry
+            selected_dev = entry.options.get(CONF_SELECTED_DEVICES, [])
+            selected_lab = entry.options.get(CONF_SELECTED_LABELS, [])
+            exposed = entry.options.get("exposed_entities", [])
 
             report.append("")
-            report.append(
-                f"Config Entry: {entry.title}"
-            )
-            report.append(
-                f"Selected Devices: {len(selected_dev)}"
-            )
-            report.append(
-                f"Selected Labels: {len(selected_lab)}"
-            )
-            report.append(
-                f"Total Active Entities Exposed: {len(entities)}"
-            )
+            report.append(f"Config Entry: {entry.title}")
+            report.append(f"Selected Devices: {len(selected_dev)}")
+            report.append(f"Selected Labels: {len(selected_lab)}")
+            report.append(f"Exposed Entities: {len(exposed)}")
+            report.append(f"Pairing Code: {hub.passcode}")
 
         report.append("")
-        report.append(
-            "=================================="
-        )
+        report.append("==================================")
+        _LOGGER.warning("\n".join(report))
 
-        _LOGGER.warning(
-            "\n".join(
-                report
+    async def handle_show_qr(
+        call: ServiceCall,
+    ) -> None:
+        """Service to view QR code for a bridge."""
+        entry_id = call.data.get("entry_id")
+        if entry_id and entry_id in hass.data[DOMAIN]:
+            hub = hass.data[DOMAIN][entry_id]
+            _LOGGER.warning(
+                f"\n--- QR CODE FOR {hub.entry.title} ---\n"
+                f"Manual Passcode: {hub.passcode}\n"
+                f"QR String: {hub.qr_code_str}\n"
+                "--------------------------------"
             )
-        )
 
     async def handle_set_log_level(
         call: ServiceCall,
@@ -178,27 +161,16 @@ async def async_setup(
 
         total_entities = 0
 
-        for entry_id in hass.data[DOMAIN]:
-
-            entry = hass.config_entries.async_get_entry(
-                entry_id
-            )
-
-            if not entry:
-                continue
-
-            selected_dev = entry.options.get(CONF_SELECTED_DEVICES, [])
-            selected_lab = entry.options.get(CONF_SELECTED_LABELS, [])
-            
-            ents = get_filtered_entities(hass, selected_dev, selected_lab)
-            total_entities += len(ents)
+        for entry_id, hub in hass.data[DOMAIN].items():
+            exposed = hub.entry.options.get("exposed_entities", [])
+            total_entities += len(exposed)
 
         report = [
             "",
             "==== Local Matter Bridge Status ====",
             f"Current Log Level: {get_level()}",
             f"Total Exposed Active Entities: {total_entities}",
-            "Matter Bridge Status: Not Started",
+            f"Active Bridges: {len(hass.data[DOMAIN])}",
             "===================================",
         ]
 
@@ -222,6 +194,12 @@ async def async_setup(
 
     hass.services.async_register(
         DOMAIN,
+        "show_qr_code",
+        handle_show_qr,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
         "set_log_level",
         handle_set_log_level,
     )
@@ -240,25 +218,12 @@ async def async_setup_entry(
     entry: ConfigEntry,
 ) -> bool:
 
+    hub = LocalMatterHub(hass, entry)
+    await hub.start()
+    
     hass.data[DOMAIN][
         entry.entry_id
-    ] = entry
-
-    selected_dev = entry.options.get(CONF_SELECTED_DEVICES, [])
-    selected_lab = entry.options.get(CONF_SELECTED_LABELS, [])
-    
-    active_entities = get_filtered_entities(hass, selected_dev, selected_lab)
-    
-    device_registry = dr.async_get(hass)
-    entity_registry = er.async_get(hass)
-    
-    for ent_info in active_entities:
-        entity_entry = entity_registry.async_get(ent_info["entity_id"])
-        if entity_entry and entity_entry.device_id:
-            device_registry.async_update_device(
-                entity_entry.device_id,
-                add_config_entry_id=entry.entry_id
-            )
+    ] = hub
 
     return True
 
@@ -268,9 +233,12 @@ async def async_unload_entry(
     entry: ConfigEntry,
 ) -> bool:
 
-    hass.data[DOMAIN].pop(
-        entry.entry_id,
-        None,
-    )
+    if entry.entry_id in hass.data[DOMAIN]:
+        hub = hass.data[DOMAIN][entry.entry_id]
+        await hub.stop()
+        hass.data[DOMAIN].pop(
+            entry.entry_id,
+            None,
+        )
 
     return True
