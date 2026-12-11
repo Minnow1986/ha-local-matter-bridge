@@ -8,6 +8,10 @@ from homeassistant.core import (
     HomeAssistant,
     ServiceCall,
 )
+from homeassistant.helpers import (
+    device_registry as dr,
+    entity_registry as er,
+)
 
 from .const import (
     CONF_SELECTED_DEVICES,
@@ -239,6 +243,22 @@ async def async_setup_entry(
     hass.data[DOMAIN][
         entry.entry_id
     ] = entry
+
+    selected_dev = entry.options.get(CONF_SELECTED_DEVICES, [])
+    selected_lab = entry.options.get(CONF_SELECTED_LABELS, [])
+    
+    active_entities = get_filtered_entities(hass, selected_dev, selected_lab)
+    
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+    
+    for ent_info in active_entities:
+        entity_entry = entity_registry.async_get(ent_info["entity_id"])
+        if entity_entry and entity_entry.device_id:
+            device_registry.async_update_device(
+                entity_entry.device_id,
+                add_config_entry_id=entry.entry_id
+            )
 
     return True
 
