@@ -9,7 +9,10 @@ from homeassistant.core import (
     ServiceCall,
 )
 
-from .const import DOMAIN
+from .const import (
+    CONF_SELECTED_DEVICES,
+    DOMAIN,
+)
 from .device_classifier import (
     classify_device,
 )
@@ -89,57 +92,38 @@ async def async_setup(
             )
         )
 
-    async def handle_select_device(
-        call: ServiceCall,
-    ) -> None:
-
-        device_name = (
-            call.data.get(
-                "device_name"
-            )
-        )
-
-        success = (
-            await select_device(
-                hass,
-                storage,
-                device_name,
-            )
-        )
-
-        if success:
-
-            _LOGGER.warning(
-                'Selected "%s"',
-                device_name,
-            )
-
-        else:
-
-            _LOGGER.warning(
-                'Device "%s" not found',
-                device_name,
-            )
-
     async def handle_show_selected(
         call: ServiceCall,
     ) -> None:
 
-        selected = (
-            await storage.async_get_selected()
-        )
-
         report = [
             "",
             "==== Selected Devices ====",
-            "",
         ]
 
-        for device in selected:
+        for entry_id in hass.data[DOMAIN]:
+
+            entry = hass.config_entries.async_get_entry(
+                entry_id
+            )
+
+            if not entry:
+                continue
+
+            selected = (
+                entry.options.get(
+                    CONF_SELECTED_DEVICES,
+                    [],
+                )
+            )
+
+            report.append("")
+            report.append(
+                f"Config Entry: {entry.title}"
+            )
 
             report.append(
-                f'{device["device_name"]} '
-                f'({device["classification"]})'
+                f"Selected: {len(selected)}"
             )
 
         report.append("")
@@ -173,15 +157,29 @@ async def async_setup(
         call: ServiceCall,
     ) -> None:
 
-        selected = (
-            await storage.async_get_selected()
-        )
+        selected_count = 0
+
+        for entry_id in hass.data[DOMAIN]:
+
+            entry = hass.config_entries.async_get_entry(
+                entry_id
+            )
+
+            if not entry:
+                continue
+
+            selected_count += len(
+                entry.options.get(
+                    CONF_SELECTED_DEVICES,
+                    [],
+                )
+            )
 
         report = [
             "",
             "==== Local Matter Bridge Status ====",
             f"Current Log Level: {get_level()}",
-            f"Selected Devices: {len(selected)}",
+            f"Selected Devices: {selected_count}",
             "Matter Bridge Status: Not Started",
             "===================================",
         ]
@@ -196,12 +194,6 @@ async def async_setup(
         DOMAIN,
         "discover_candidates",
         handle_discover_candidates,
-    )
-
-    hass.services.async_register(
-        DOMAIN,
-        "select_device",
-        handle_select_device,
     )
 
     hass.services.async_register(
@@ -232,9 +224,7 @@ async def async_setup_entry(
 
     hass.data[DOMAIN][
         entry.entry_id
-    ] = dict(
-        entry.data
-    )
+    ] = entry
 
     return True
 

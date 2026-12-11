@@ -5,11 +5,14 @@ from __future__ import annotations
 import voluptuous as vol
 
 from homeassistant import config_entries
+from homeassistant.helpers import selector
 
 from .const import (
+    CONF_SELECTED_DEVICES,
     DEFAULT_NAME,
     DOMAIN,
 )
+from .device_discovery import discover_devices
 
 
 class LocalMatterBridgeConfigFlow(
@@ -60,20 +63,55 @@ class LocalMatterBridgeConfigFlow(
         """Return options flow."""
 
         return (
-            LocalMatterBridgeOptionsFlow()
+            LocalMatterBridgeOptionsFlow(
+                config_entry
+            )
         )
 
 
 class LocalMatterBridgeOptionsFlow(
     config_entries.OptionsFlow,
 ):
-    """Handle options."""
+    """Manage Local Matter Bridge options."""
+
+    def __init__(
+        self,
+        config_entry,
+    ):
+
+        self._config_entry = (
+            config_entry
+        )
 
     async def async_step_init(
         self,
         user_input=None,
     ):
         """Manage options."""
+
+        devices = discover_devices(
+            self.hass
+        )
+
+        device_options = {}
+
+        for device in sorted(
+            devices,
+            key=lambda x: x["name"],
+        ):
+
+            device_options[
+                device["id"]
+            ] = (
+                f'{device["name"]}'
+            )
+
+        current_selection = (
+            self._config_entry.options.get(
+                CONF_SELECTED_DEVICES,
+                [],
+            )
+        )
 
         if user_input is not None:
 
@@ -82,19 +120,27 @@ class LocalMatterBridgeOptionsFlow(
                 data=user_input,
             )
 
-        current_name = (
-            self.config_entry.data.get(
-                "name",
-                DEFAULT_NAME,
-            )
-        )
-
         schema = vol.Schema(
             {
-                vol.Required(
-                    "name",
-                    default=current_name,
-                ): str,
+                vol.Optional(
+                    CONF_SELECTED_DEVICES,
+                    default=current_selection,
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[
+                            selector.SelectOptionDict(
+                                value=device_id,
+                                label=name,
+                            )
+                            for (
+                                device_id,
+                                name,
+                            ) in device_options.items()
+                        ],
+                        multiple=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                )
             }
         )
 
