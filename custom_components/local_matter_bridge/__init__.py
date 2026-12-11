@@ -11,6 +11,7 @@ from homeassistant.core import (
 
 from .const import (
     CONF_SELECTED_DEVICES,
+    CONF_SELECTED_LABELS,
     DOMAIN,
 )
 from .device_classifier import (
@@ -18,6 +19,7 @@ from .device_classifier import (
 )
 from .device_discovery import (
     discover_devices,
+    get_filtered_entities,
 )
 from .device_selector import (
     select_device,
@@ -98,7 +100,7 @@ async def async_setup(
 
         report = [
             "",
-            "==== Selected Devices ====",
+            "==== Selected Devices & Labels ====",
         ]
 
         for entry_id in hass.data[DOMAIN]:
@@ -110,25 +112,38 @@ async def async_setup(
             if not entry:
                 continue
 
-            selected = (
+            selected_dev = (
                 entry.options.get(
                     CONF_SELECTED_DEVICES,
                     [],
                 )
             )
+            selected_lab = (
+                entry.options.get(
+                    CONF_SELECTED_LABELS,
+                    [],
+                )
+            )
+            
+            entities = get_filtered_entities(hass, selected_dev, selected_lab)
 
             report.append("")
             report.append(
                 f"Config Entry: {entry.title}"
             )
-
             report.append(
-                f"Selected: {len(selected)}"
+                f"Selected Devices: {len(selected_dev)}"
+            )
+            report.append(
+                f"Selected Labels: {len(selected_lab)}"
+            )
+            report.append(
+                f"Total Active Entities Exposed: {len(entities)}"
             )
 
         report.append("")
         report.append(
-            "=========================="
+            "=================================="
         )
 
         _LOGGER.warning(
@@ -157,7 +172,7 @@ async def async_setup(
         call: ServiceCall,
     ) -> None:
 
-        selected_count = 0
+        total_entities = 0
 
         for entry_id in hass.data[DOMAIN]:
 
@@ -168,18 +183,17 @@ async def async_setup(
             if not entry:
                 continue
 
-            selected_count += len(
-                entry.options.get(
-                    CONF_SELECTED_DEVICES,
-                    [],
-                )
-            )
+            selected_dev = entry.options.get(CONF_SELECTED_DEVICES, [])
+            selected_lab = entry.options.get(CONF_SELECTED_LABELS, [])
+            
+            ents = get_filtered_entities(hass, selected_dev, selected_lab)
+            total_entities += len(ents)
 
         report = [
             "",
             "==== Local Matter Bridge Status ====",
             f"Current Log Level: {get_level()}",
-            f"Selected Devices: {selected_count}",
+            f"Total Exposed Active Entities: {total_entities}",
             "Matter Bridge Status: Not Started",
             "===================================",
         ]

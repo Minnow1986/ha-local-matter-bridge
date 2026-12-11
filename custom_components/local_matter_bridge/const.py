@@ -14,6 +14,10 @@ CONF_SELECTED_DEVICES = (
     "selected_devices"
 )
 
+CONF_SELECTED_LABELS = (
+    "selected_labels"
+)
+
 STORAGE_KEY = (
     "local_matter_bridge"
 )
