@@ -14,12 +14,6 @@ def discover_devices(hass):
     device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
 
-    #
-    # Home Assistant deprecated:
-    # device_registry.devices.values()
-    #
-    # Iterate devices directly instead.
-    #
     for device in device_registry.devices:
 
         device_data = {
@@ -38,6 +32,7 @@ def discover_devices(hass):
             ),
             "hw_version": device.hw_version,
             "sw_version": device.sw_version,
+            "labels": list(device.labels),
             "entities": [],
         }
 
@@ -47,21 +42,26 @@ def discover_devices(hass):
         )
 
         for entity in entities:
+            #
+            # 1. Skip disabled entities
+            #
+            if entity.disabled_by is not None:
+                continue
+
+            #
+            # 2. Skip hidden entities
+            #
+            if entity.hidden_by is not None:
+                continue
 
             state = hass.states.get(
                 entity.entity_id
             )
 
             #
-            # Skip entities without state
+            # 3. Skip entities without state or unavailable/unknown
             #
-            if state is None:
-                continue
-
-            #
-            # Skip unavailable entities
-            #
-            if state.state in (
+            if state is None or state.state in (
                 "unavailable",
                 "unknown",
             ):
@@ -81,16 +81,11 @@ def discover_devices(hass):
                     "original_name": (
                         entity.original_name
                     ),
-                    "disabled_by": (
-                        str(entity.disabled_by)
-                        if entity.disabled_by
-                        else None
-                    ),
                 }
             )
 
         #
-        # Ignore devices without entities
+        # Ignore devices without valid active entities
         #
         if not device_data["entities"]:
             continue
@@ -100,3 +95,23 @@ def discover_devices(hass):
         )
 
     return devices
+
+
+def get_filtered_entities(hass, selected_device_ids, selected_label_ids):
+    """Get all valid active entities matching selected devices or labels."""
+    all_devices = discover_devices(hass)
+    
+    target_device_ids = set(selected_device_ids)
+    selected_labels_set = set(selected_label_ids)
+    
+    # Expand labels to device IDs
+    for dev in all_devices:
+        if any(label in selected_labels_set for label in dev.get("labels", [])):
+            target_device_ids.add(dev["id"])
+            
+    filtered_entities = []
+    for dev in all_devices:
+        if dev["id"] in target_device_ids:
+            filtered_entities.extend(dev["entities"])
+            
+    return filtered_entities
