@@ -22,11 +22,42 @@ Similar to HomeKit Bridge, users are able to create multiple independent bridge 
 
 ### Implemented
 
-- Native Home Assistant Integration: Multi-instance support (e.g., separate Z-Wave and Zigbee bridges).
-- Smart Filtering: Automatically filters out configuration/diagnostic clutter and exposes only active, enabled, and visible primary control entities.
-- Label & Device Selection UI: Two-step configuration flow to select labels/devices and review clean device names.
-- Persistent Pairing Info: Displays an embedded QR Code image, Passcode, Discriminator, Commissioned Date, and Exposed Entity Count directly inside the configuration popup.
-- Reset Capability: Option to reset the QR code and pairing credentials to start fresh.
+- Native Home Assistant Integration
+- Config Flow
+- Entity Selection UI
+- Persistent Storage
+- Dynamic Matter Endpoint Mapping
+- Local-Only Operation
+
+## Current Progress
+
+### Phase 1 - Discovery ✅
+
+- Entity Discovery
+- Device Discovery
+- Availability Filtering
+- Device Classification
+- Persistent Storage
+
+### Phase 2 - Device Selection ✅
+
+- Select Device Service
+- Persistent Device Storage
+- Selected Device Reporting
+
+### Phase 3 - In Progress 🚧
+
+- Home Assistant Integration UI
+- Options Flow Device Selection
+
+### Future
+
+- Device Profiles
+- Matter Endpoint Generation
+- Matter Bridge Publication
+- Alexa Testing
+- Apple Home Testing
+- Google Home Testing
 
 ---
 
