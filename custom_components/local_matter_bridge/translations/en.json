@@ -9,5 +9,26 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "selected_labels": "Selected Labels",
+          "selected_devices": "Selected Devices",
+          "info_entities": "Exposed Entities",
+          "info_date": "Commissioned Date",
+          "info_passcode": "Pairing Passcode",
+          "info_disc": "Discriminator",
+          "info_qr": "Matter QR String",
+          "reset_qr": "Reset QR Code"
+        }
+      },
+      "devices": {
+        "data": {
+          "final_devices": "Exposed Devices"
+        }
+      }
+    }
   }
 }
