@@ -120,24 +120,21 @@ async def async_setup(
             report.append(f"Selected Labels: {len(selected_lab)}")
             report.append(f"Exposed Entities: {len(exposed)}")
             report.append(f"Pairing Code: {hub.passcode}")
+            report.append(f"Commissioned: {hub.is_commissioned}")
 
         report.append("")
         report.append("==================================")
         _LOGGER.warning("\n".join(report))
 
-    async def handle_show_qr(
+    async def handle_mark_commissioned(
         call: ServiceCall,
     ) -> None:
-        """Service to view QR code for a bridge."""
+        """Mark a bridge as commissioned to remove QR notification and image."""
         entry_id = call.data.get("entry_id")
         if entry_id and entry_id in hass.data[DOMAIN]:
             hub = hass.data[DOMAIN][entry_id]
-            _LOGGER.warning(
-                f"\n--- QR CODE FOR {hub.entry.title} ---\n"
-                f"Manual Passcode: {hub.passcode}\n"
-                f"QR String: {hub.qr_code_str}\n"
-                "--------------------------------"
-            )
+            hub.mark_commissioned()
+            _LOGGER.warning(f"Bridge {hub.entry.title} marked as commissioned. QR removed.")
 
     async def handle_set_log_level(
         call: ServiceCall,
@@ -194,8 +191,8 @@ async def async_setup(
 
     hass.services.async_register(
         DOMAIN,
-        "show_qr_code",
-        handle_show_qr,
+        "mark_commissioned",
+        handle_mark_commissioned,
     )
 
     hass.services.async_register(
